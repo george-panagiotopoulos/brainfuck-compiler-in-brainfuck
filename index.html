@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brainfuck Compiler & Interpreter</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 1.1em;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1000px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .panel-title {
+            font-size: 1.2em;
+            color: #00d4ff;
+        }
+
+        textarea {
+            width: 100%;
+            height: 300px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            color: #c9d1d9;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 14px;
+            padding: 15px;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            border-color: #00d4ff;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .input-row label {
+            color: #888;
+            font-size: 0.9em;
+        }
+
+        .input-row input {
+            flex: 1;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #c9d1d9;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            padding: 10px;
+            outline: none;
+        }
+
+        .input-row input:focus {
+            border-color: #00d4ff;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #7b2cbf, #5a189a);
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(123, 44, 191, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545, #a71d2a);
+            color: #fff;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(220, 53, 69, 0.3);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+        }
+
+        .btn-outline:hover {
+            border-color: #00d4ff;
+            color: #00d4ff;
+        }
+
+        .output-panel {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 150px;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            border: 1px solid #30363d;
+        }
+
+        .output-panel.error {
+            border-color: #dc3545;
+            color: #f85149;
+        }
+
+        .output-panel.success {
+            border-color: #238636;
+            color: #3fb950;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            background: rgba(0, 212, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.9em;
+        }
+
+        .stat-label {
+            color: #888;
+            margin-right: 5px;
+        }
+
+        .stat-value {
+            color: #00d4ff;
+            font-weight: 600;
+        }
+
+        .samples-section {
+            margin-top: 20px;
+        }
+
+        .samples-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .sample-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #30363d;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: left;
+            transition: all 0.3s;
+        }
+
+        .sample-btn:hover {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: #00d4ff;
+            transform: translateY(-2px);
+        }
+
+        .sample-btn .sample-name {
+            font-weight: 600;
+            color: #e0e0e0;
+            margin-bottom: 5px;
+        }
+
+        .sample-btn .sample-desc {
+            font-size: 0.85em;
+            color: #888;
+        }
+
+        .memory-view {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+            padding: 15px;
+            background: #0d1117;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .memory-cell {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #161b22;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #888;
+            border: 1px solid #30363d;
+        }
+
+        .memory-cell.active {
+            border-color: #00d4ff;
+            color: #00d4ff;
+            background: rgba(0, 212, 255, 0.1);
+        }
+
+        .memory-cell.nonzero {
+            color: #3fb950;
+            border-color: #238636;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: transparent;
+            border: 1px solid #30363d;
+            color: #888;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: #00d4ff;
+            color: #00d4ff;
+            border-bottom-color: transparent;
+        }
+
+        .tab:hover:not(.active) {
+            color: #e0e0e0;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .execution-speed {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .execution-speed label {
+            color: #888;
+        }
+
+        .execution-speed input[type="range"] {
+            flex: 1;
+            max-width: 200px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #666;
+        }
+
+        footer a {
+            color: #00d4ff;
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #30363d;
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Brainfuck Compiler & Interpreter</h1>
+            <p class="subtitle">Write, compile, and execute Brainfuck programs in your browser</p>
+        </header>
+
+        <div class="main-grid">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Brainfuck Code</h2>
+                    <span id="charCount">0 chars</span>
+                </div>
+                <textarea id="bfCode" placeholder="Enter your Brainfuck code here...
+Example: ++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>." spellcheck="false"></textarea>
+                <div class="input-row">
+                    <label>Input:</label>
+                    <input type="text" id="programInput" placeholder="Program input (each character is read by ,)">
+                </div>
+                <div class="button-row">
+                    <button class="btn-primary" onclick="runInterpreter()">
+                        <span>&#9654;</span> Run
+                    </button>
+                    <button class="btn-secondary" onclick="compileToC()">
+                        <span>&#128736;</span> Compile to C
+                    </button>
+                    <button class="btn-secondary" onclick="runBf2cCompiler()">
+                        <span>&#129302;</span> Run bf2c.bf
+                    </button>
+                    <button class="btn-danger" onclick="stopExecution()">
+                        <span>&#9632;</span> Stop
+                    </button>
+                    <button class="btn-outline" onclick="clearAll()">
+                        Clear
+                    </button>
+                </div>
+                <div class="execution-speed">
+                    <label>Speed:</label>
+                    <input type="range" id="speedSlider" min="0" max="100" value="100">
+                    <span id="speedLabel">Instant</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="tabs">
+                    <button class="tab active" onclick="showTab('output')">Output</button>
+                    <button class="tab" onclick="showTab('compiled')">Compiled C</button>
+                    <button class="tab" onclick="showTab('memory')">Memory</button>
+                </div>
+
+                <div id="outputTab" class="tab-content active">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Program Output</h2>
+                        <span id="runStatus"></span>
+                    </div>
+                    <div id="output" class="output-panel"></div>
+                    <div class="stats">
+                        <div class="stat">
+                            <span class="stat-label">Steps:</span>
+                            <span class="stat-value" id="stepCount">0</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">Time:</span>
+                            <span class="stat-value" id="execTime">0ms</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">Max Ptr:</span>
+                            <span class="stat-value" id="maxPtr">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="compiledTab" class="tab-content">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Compiled C Code</h2>
+                        <button class="btn-outline" onclick="copyCompiledCode()">Copy</button>
+                    </div>
+                    <div id="compiledOutput" class="output-panel"></div>
+                </div>
+
+                <div id="memoryTab" class="tab-content">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Memory Visualization</h2>
+                        <span>Pointer: <span id="currentPtr">0</span></span>
+                    </div>
+                    <div id="memoryView" class="memory-view"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel samples-section">
+            <h2 class="panel-title">Sample Programs</h2>
+            <div class="samples-grid" id="samplesGrid"></div>
+        </div>
+
+        <footer>
+            <p>Brainfuck Compiler in Brainfuck |
+               <a href="bf2c.bf" target="_blank">View bf2c.bf source</a> |
+               <a href="https://en.wikipedia.org/wiki/Brainfuck" target="_blank">Learn Brainfuck</a>
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Sample programs
+        const samples = [
+            {
+                name: "Hello World",
+                desc: "Classic hello world",
+                code: "++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>.",
+                fullCode: "++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>.>---.+++++++..+++.>>.<-.<.+++.------.--------.>>+.>++."
+            },
+            {
+                name: "Cat Program",
+                desc: "Echo input to output",
+                code: ",[.,]",
+                input: "Hello!"
+            },
+            {
+                name: "Add Two Numbers",
+                desc: "Adds ASCII values",
+                code: ",>,<[->+<]>.",
+                input: String.fromCharCode(2) + String.fromCharCode(3)
+            },
+            {
+                name: "Print A-Z",
+                desc: "Prints alphabet",
+                code: "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++.+.+.+.+.+.+.+.+.+.+.+.+.+.+.+.+.+.+.+.+.+.+.+.+.+"
+            },
+            {
+                name: "Reverse String",
+                desc: "Reverses input",
+                code: ">,[>,]<[.<]",
+                input: "Hello"
+            },
+            {
+                name: "ROT13",
+                desc: "ROT13 cipher",
+                code: ",[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>++++++++++++++<-[>## <+<-[>## <+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>+<-[>## <+<-]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]>.[-]<,]",
+                input: "Hello"
+            },
+            {
+                name: "Fibonacci",
+                desc: "First 10 fib numbers",
+                code: "+++++++++++>+>>>>++++++++++++++++++++++++++++++++++++++++++++>++++++++++++++++++++++++++++++++<<<<<<[>[>>>>>>+>+<<<<<<<-]>>>>>>>[<<<<<<<+>>>>>>>-]<[>++++++++++[-<-[>>+>+<<<-]>>>[<<<+>>>-]+<[>[-]<[-]]>[<<[>>>+<<<-]>>[-]]<<]>>>[>>+>+<<<-]>>>[<<<+>>>-]+<[>[-]<[-]]>[<<+>>[-]]<<<<<<<]>>>>[-]<<<++++++++[->++++<]>.[-]<<<<<[>>>>>+<<<<<-]>>>>>[<<<<<<+>>>>>>-]<[>++++++[->++++++++<]>.[-]<]<<<<<[>>>>>+<<<<<-]>>>>>[<<<<<<+>>>>>>-]<<<<<[-]>>>+.[-]<<<]"
+            },
+            {
+                name: "Simple Counter",
+                desc: "Counts 0-9",
+                code: "++++++++++++++++++++++++++++++++++++++++++++++++.+.+.+.+.+.+.+.+.+"
+            },
+            {
+                name: "Square Numbers",
+                desc: "1, 4, 9, 16...",
+                code: "++++[>+++++<-]>[<+++++>-]+<+[>[>+>+<<-]++>>[<<+>>-]>>>[-]++>[-]+>>>+[[-]++++++>>>]<<<[[<++++++++<++>>-]+<.<[>----<-]<]<<[>>>>>[>>>[-]>>>[-]<<<<<<<<<<[<<<<<<<<<<]>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>[-]]<<]>>>>>>]",
+            },
+            {
+                name: "Sierpinski Triangle",
+                desc: "Fractal triangle",
+                code: "++++++++[>+>++++<<-]>++>>+<[-[>>+<<-]+>>]>+[-<<<[->[+[-]+>++>>>-<<]<[<]>>++++++[<<+++++>>-]+<<++.[-]<<]>.>+[>>]>+]"
+            }
+        ];
+
+        // Global state
+        let isRunning = false;
+        let shouldStop = false;
+        let memory = new Uint8Array(30000);
+        let pointer = 0;
+        let maxPointer = 0;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSamples();
+            updateCharCount();
+            updateMemoryView();
+
+            document.getElementById('bfCode').addEventListener('input', updateCharCount);
+            document.getElementById('speedSlider').addEventListener('input', updateSpeedLabel);
+        });
+
+        function renderSamples() {
+            const grid = document.getElementById('samplesGrid');
+            grid.innerHTML = samples.map((sample, i) => `
+                <button class="sample-btn" onclick="loadSample(${i})">
+                    <div class="sample-name">${sample.name}</div>
+                    <div class="sample-desc">${sample.desc}</div>
+                </button>
+            `).join('');
+        }
+
+        function loadSample(index) {
+            const sample = samples[index];
+            document.getElementById('bfCode').value = sample.fullCode || sample.code;
+            document.getElementById('programInput').value = sample.input || '';
+            updateCharCount();
+        }
+
+        function updateCharCount() {
+            const code = document.getElementById('bfCode').value;
+            const bfChars = code.replace(/[^><+\-.,\[\]]/g, '').length;
+            document.getElementById('charCount').textContent = `${bfChars} BF chars, ${code.length} total`;
+        }
+
+        function updateSpeedLabel() {
+            const speed = document.getElementById('speedSlider').value;
+            const label = speed == 100 ? 'Instant' : speed == 0 ? 'Very Slow' : `${speed}%`;
+            document.getElementById('speedLabel').textContent = label;
+        }
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelector(`[onclick="showTab('${tabName}')"]`).classList.add('active');
+            document.getElementById(`${tabName}Tab`).classList.add('active');
+        }
+
+        function updateMemoryView() {
+            const view = document.getElementById('memoryView');
+            const displayCount = Math.max(50, maxPointer + 10);
+            let html = '';
+            for (let i = 0; i < displayCount; i++) {
+                const isActive = i === pointer;
+                const isNonzero = memory[i] !== 0;
+                html += `<div class="memory-cell${isActive ? ' active' : ''}${isNonzero ? ' nonzero' : ''}">${memory[i]}</div>`;
+            }
+            view.innerHTML = html;
+            document.getElementById('currentPtr').textContent = pointer;
+        }
+
+        // Brainfuck Interpreter
+        async function runInterpreter() {
+            if (isRunning) return;
+
+            const code = document.getElementById('bfCode').value;
+            const input = document.getElementById('programInput').value;
+            const speed = parseInt(document.getElementById('speedSlider').value);
+
+            isRunning = true;
+            shouldStop = false;
+
+            const outputEl = document.getElementById('output');
+            outputEl.className = 'output-panel';
+            outputEl.textContent = '';
+            document.getElementById('runStatus').innerHTML = '<div class="loading"></div> Running...';
+
+            // Reset memory
+            memory = new Uint8Array(30000);
+            pointer = 0;
+            maxPointer = 0;
+
+            const startTime = performance.now();
+            let steps = 0;
+            let output = '';
+            let inputIndex = 0;
+
+            // Parse and build jump table
+            const jumpTable = {};
+            const stack = [];
+            for (let i = 0; i < code.length; i++) {
+                if (code[i] === '[') {
+                    stack.push(i);
+                } else if (code[i] === ']') {
+                    if (stack.length === 0) {
+                        outputEl.className = 'output-panel error';
+                        outputEl.textContent = 'Error: Unmatched ]';
+                        isRunning = false;
+                        document.getElementById('runStatus').textContent = 'Error';
+                        return;
+                    }
+                    const start = stack.pop();
+                    jumpTable[start] = i;
+                    jumpTable[i] = start;
+                }
+            }
+
+            if (stack.length > 0) {
+                outputEl.className = 'output-panel error';
+                outputEl.textContent = 'Error: Unmatched [';
+                isRunning = false;
+                document.getElementById('runStatus').textContent = 'Error';
+                return;
+            }
+
+            // Execute
+            let pc = 0;
+            const delay = speed === 100 ? 0 : Math.floor((100 - speed) * 2);
+            const batchSize = speed === 100 ? 100000 : 1;
+
+            try {
+                while (pc < code.length && !shouldStop) {
+                    for (let batch = 0; batch < batchSize && pc < code.length && !shouldStop; batch++) {
+                        const cmd = code[pc];
+
+                        switch (cmd) {
+                            case '>':
+                                pointer++;
+                                if (pointer >= 30000) pointer = 0;
+                                maxPointer = Math.max(maxPointer, pointer);
+                                break;
+                            case '<':
+                                pointer--;
+                                if (pointer < 0) pointer = 29999;
+                                break;
+                            case '+':
+                                memory[pointer] = (memory[pointer] + 1) & 255;
+                                break;
+                            case '-':
+                                memory[pointer] = (memory[pointer] - 1) & 255;
+                                break;
+                            case '.':
+                                output += String.fromCharCode(memory[pointer]);
+                                break;
+                            case ',':
+                                if (inputIndex < input.length) {
+                                    memory[pointer] = input.charCodeAt(inputIndex++);
+                                } else {
+                                    memory[pointer] = 0;
+                                }
+                                break;
+                            case '[':
+                                if (memory[pointer] === 0) {
+                                    pc = jumpTable[pc];
+                                }
+                                break;
+                            case ']':
+                                if (memory[pointer] !== 0) {
+                                    pc = jumpTable[pc];
+                                }
+                                break;
+                        }
+
+                        pc++;
+                        steps++;
+
+                        if (steps > 100000000) {
+                            throw new Error('Execution limit exceeded (100M steps)');
+                        }
+                    }
+
+                    if (delay > 0) {
+                        outputEl.textContent = output;
+                        updateMemoryView();
+                        await new Promise(r => setTimeout(r, delay));
+                    }
+                }
+
+                const endTime = performance.now();
+
+                outputEl.className = 'output-panel success';
+                outputEl.textContent = output || '(no output)';
+                document.getElementById('runStatus').textContent = shouldStop ? 'Stopped' : 'Completed';
+                document.getElementById('stepCount').textContent = steps.toLocaleString();
+                document.getElementById('execTime').textContent = `${(endTime - startTime).toFixed(2)}ms`;
+                document.getElementById('maxPtr').textContent = maxPointer;
+                updateMemoryView();
+
+            } catch (e) {
+                outputEl.className = 'output-panel error';
+                outputEl.textContent = `Error: ${e.message}\n\nPartial output:\n${output}`;
+                document.getElementById('runStatus').textContent = 'Error';
+            }
+
+            isRunning = false;
+        }
+
+        function stopExecution() {
+            shouldStop = true;
+        }
+
+        // Compile to C
+        function compileToC() {
+            const code = document.getElementById('bfCode').value;
+            let cCode = '#include <stdio.h>\n\nint main() {\n    char m[30000] = {0};\n    char *p = m;\n\n';
+            let indent = 1;
+
+            for (const char of code) {
+                const spaces = '    '.repeat(indent);
+                switch (char) {
+                    case '>':
+                        cCode += `${spaces}++p;\n`;
+                        break;
+                    case '<':
+                        cCode += `${spaces}--p;\n`;
+                        break;
+                    case '+':
+                        cCode += `${spaces}++*p;\n`;
+                        break;
+                    case '-':
+                        cCode += `${spaces}--*p;\n`;
+                        break;
+                    case '.':
+                        cCode += `${spaces}putchar(*p);\n`;
+                        break;
+                    case ',':
+                        cCode += `${spaces}*p = getchar();\n`;
+                        break;
+                    case '[':
+                        cCode += `${spaces}while (*p) {\n`;
+                        indent++;
+                        break;
+                    case ']':
+                        indent--;
+                        cCode += `${'    '.repeat(indent)}}\n`;
+                        break;
+                }
+            }
+
+            cCode += '\n    return 0;\n}\n';
+
+            document.getElementById('compiledOutput').textContent = cCode;
+            showTab('compiled');
+        }
+
+        // Run the bf2c.bf compiler (uses the brainfuck interpreter to run the compiler)
+        async function runBf2cCompiler() {
+            if (isRunning) return;
+
+            const bfCode = document.getElementById('bfCode').value;
+
+            // Fetch bf2c.bf
+            let compilerCode;
+            try {
+                const response = await fetch('bf2c.bf');
+                compilerCode = await response.text();
+            } catch (e) {
+                document.getElementById('compiledOutput').textContent = 'Error: Could not load bf2c.bf compiler';
+                showTab('compiled');
+                return;
+            }
+
+            isRunning = true;
+            shouldStop = false;
+
+            document.getElementById('runStatus').innerHTML = '<div class="loading"></div> Compiling with bf2c.bf...';
+
+            // Reset memory
+            memory = new Uint8Array(30000);
+            pointer = 0;
+
+            let output = '';
+            let inputIndex = 0;
+            let steps = 0;
+
+            // Parse and build jump table
+            const jumpTable = {};
+            const stack = [];
+            for (let i = 0; i < compilerCode.length; i++) {
+                if (compilerCode[i] === '[') {
+                    stack.push(i);
+                } else if (compilerCode[i] === ']') {
+                    if (stack.length > 0) {
+                        const start = stack.pop();
+                        jumpTable[start] = i;
+                        jumpTable[i] = start;
+                    }
+                }
+            }
+
+            // Execute compiler with brainfuck code as input
+            let pc = 0;
+            const maxSteps = 50000000;
+
+            try {
+                while (pc < compilerCode.length && !shouldStop && steps < maxSteps) {
+                    const cmd = compilerCode[pc];
+
+                    switch (cmd) {
+                        case '>':
+                            pointer++;
+                            if (pointer >= 30000) pointer = 0;
+                            break;
+                        case '<':
+                            pointer--;
+                            if (pointer < 0) pointer = 29999;
+                            break;
+                        case '+':
+                            memory[pointer] = (memory[pointer] + 1) & 255;
+                            break;
+                        case '-':
+                            memory[pointer] = (memory[pointer] - 1) & 255;
+                            break;
+                        case '.':
+                            output += String.fromCharCode(memory[pointer]);
+                            break;
+                        case ',':
+                            if (inputIndex < bfCode.length) {
+                                memory[pointer] = bfCode.charCodeAt(inputIndex++);
+                            } else {
+                                memory[pointer] = 0;
+                            }
+                            break;
+                        case '[':
+                            if (memory[pointer] === 0) {
+                                pc = jumpTable[pc];
+                            }
+                            break;
+                        case ']':
+                            if (memory[pointer] !== 0) {
+                                pc = jumpTable[pc];
+                            }
+                            break;
+                    }
+
+                    pc++;
+                    steps++;
+                }
+
+                document.getElementById('compiledOutput').textContent = output || '(no output from compiler)';
+                document.getElementById('runStatus').textContent = 'Compilation complete';
+                showTab('compiled');
+
+            } catch (e) {
+                document.getElementById('compiledOutput').textContent = `Error: ${e.message}`;
+            }
+
+            isRunning = false;
+        }
+
+        function copyCompiledCode() {
+            const code = document.getElementById('compiledOutput').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                alert('Code copied to clipboard!');
+            });
+        }
+
+        function clearAll() {
+            document.getElementById('bfCode').value = '';
+            document.getElementById('programInput').value = '';
+            document.getElementById('output').textContent = '';
+            document.getElementById('output').className = 'output-panel';
+            document.getElementById('compiledOutput').textContent = '';
+            document.getElementById('runStatus').textContent = '';
+            document.getElementById('stepCount').textContent = '0';
+            document.getElementById('execTime').textContent = '0ms';
+            document.getElementById('maxPtr').textContent = '0';
+            memory = new Uint8Array(30000);
+            pointer = 0;
+            maxPointer = 0;
+            updateCharCount();
+            updateMemoryView();
+        }
+    </script>
+</body>
+</html>
