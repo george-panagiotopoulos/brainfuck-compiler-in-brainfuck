@@ -392,7 +392,7 @@
     <div class="container">
         <header>
             <h1>Brainfuck Compiler & Interpreter</h1>
-            <p class="subtitle">Write, compile, and execute Brainfuck programs in your browser</p>
+            <p class="subtitle">Write, compile, and execute Brainfuck programs — includes a self-interpreter written in Brainfuck!</p>
         </header>
 
         <div class="main-grid">
@@ -411,11 +411,11 @@ Example: ++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>." spellcheck="false
                     <button class="btn-primary" onclick="runInterpreter()">
                         <span>&#9654;</span> Run
                     </button>
+                    <button class="btn-secondary" onclick="runSelfInterpreter()">
+                        <span>&#129302;</span> Run via bfinterp.bf
+                    </button>
                     <button class="btn-secondary" onclick="compileToC()">
                         <span>&#128736;</span> Compile to C
-                    </button>
-                    <button class="btn-secondary" onclick="runBf2cCompiler()">
-                        <span>&#129302;</span> Run bf2c.bf
                     </button>
                     <button class="btn-danger" onclick="stopExecution()">
                         <span>&#9632;</span> Stop
@@ -485,7 +485,8 @@ Example: ++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>." spellcheck="false
 
         <footer>
             <p>Brainfuck Compiler in Brainfuck |
-               <a href="bf2c.bf" target="_blank">View bf2c.bf source</a> |
+               <a href="bfinterp.bf" target="_blank">View bfinterp.bf (self-interpreter)</a> |
+               <a href="bf2c.bf" target="_blank">View bf2c.bf (to-C compiler)</a> |
                <a href="https://en.wikipedia.org/wiki/Brainfuck" target="_blank">Learn Brainfuck</a>
             </p>
         </footer>
@@ -801,43 +802,56 @@ Example: ++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>." spellcheck="false
             showTab('compiled');
         }
 
-        // Run the bf2c.bf compiler (uses the brainfuck interpreter to run the compiler)
-        async function runBf2cCompiler() {
+        // Run the brainfuck self-interpreter (bfinterp.bf)
+        // This runs your brainfuck code INSIDE the brainfuck interpreter
+        async function runSelfInterpreter() {
             if (isRunning) return;
 
             const bfCode = document.getElementById('bfCode').value;
+            const programInput = document.getElementById('programInput').value;
 
-            // Fetch bf2c.bf
-            let compilerCode;
+            // Fetch bfinterp.bf
+            let interpreterCode;
             try {
-                const response = await fetch('bf2c.bf');
-                compilerCode = await response.text();
+                const response = await fetch('bfinterp.bf');
+                interpreterCode = await response.text();
             } catch (e) {
-                document.getElementById('compiledOutput').textContent = 'Error: Could not load bf2c.bf compiler';
-                showTab('compiled');
+                const outputEl = document.getElementById('output');
+                outputEl.className = 'output-panel error';
+                outputEl.textContent = 'Error: Could not load bfinterp.bf interpreter';
                 return;
             }
 
             isRunning = true;
             shouldStop = false;
 
-            document.getElementById('runStatus').innerHTML = '<div class="loading"></div> Compiling with bf2c.bf...';
+            const outputEl = document.getElementById('output');
+            outputEl.className = 'output-panel';
+            outputEl.textContent = '';
+            document.getElementById('runStatus').innerHTML = '<div class="loading"></div> Running via bfinterp.bf...';
+
+            // The self-interpreter expects: program code + "!" + program input
+            // The "!" separates the code from its input
+            const fullInput = bfCode + '!' + programInput;
 
             // Reset memory
             memory = new Uint8Array(30000);
             pointer = 0;
+            maxPointer = 0;
 
             let output = '';
             let inputIndex = 0;
             let steps = 0;
 
+            const startTime = performance.now();
+
             // Parse and build jump table
             const jumpTable = {};
             const stack = [];
-            for (let i = 0; i < compilerCode.length; i++) {
-                if (compilerCode[i] === '[') {
+            for (let i = 0; i < interpreterCode.length; i++) {
+                if (interpreterCode[i] === '[') {
                     stack.push(i);
-                } else if (compilerCode[i] === ']') {
+                } else if (interpreterCode[i] === ']') {
                     if (stack.length > 0) {
                         const start = stack.pop();
                         jumpTable[start] = i;
@@ -846,18 +860,19 @@ Example: ++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>." spellcheck="false
                 }
             }
 
-            // Execute compiler with brainfuck code as input
+            // Execute interpreter with brainfuck code as input
             let pc = 0;
-            const maxSteps = 50000000;
+            const maxSteps = 500000000; // 500M steps for self-interpreter (it's slow)
 
             try {
-                while (pc < compilerCode.length && !shouldStop && steps < maxSteps) {
-                    const cmd = compilerCode[pc];
+                while (pc < interpreterCode.length && !shouldStop && steps < maxSteps) {
+                    const cmd = interpreterCode[pc];
 
                     switch (cmd) {
                         case '>':
                             pointer++;
                             if (pointer >= 30000) pointer = 0;
+                            maxPointer = Math.max(maxPointer, pointer);
                             break;
                         case '<':
                             pointer--;
@@ -871,10 +886,14 @@ Example: ++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>." spellcheck="false
                             break;
                         case '.':
                             output += String.fromCharCode(memory[pointer]);
+                            // Update output periodically
+                            if (output.length % 10 === 0) {
+                                outputEl.textContent = output;
+                            }
                             break;
                         case ',':
-                            if (inputIndex < bfCode.length) {
-                                memory[pointer] = bfCode.charCodeAt(inputIndex++);
+                            if (inputIndex < fullInput.length) {
+                                memory[pointer] = fullInput.charCodeAt(inputIndex++);
                             } else {
                                 memory[pointer] = 0;
                             }
@@ -893,14 +912,35 @@ Example: ++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>." spellcheck="false
 
                     pc++;
                     steps++;
+
+                    // Yield to UI every 1M steps
+                    if (steps % 1000000 === 0) {
+                        outputEl.textContent = output + '\n\n[Running... ' + (steps/1000000).toFixed(0) + 'M steps]';
+                        await new Promise(r => setTimeout(r, 0));
+                    }
                 }
 
-                document.getElementById('compiledOutput').textContent = output || '(no output from compiler)';
-                document.getElementById('runStatus').textContent = 'Compilation complete';
-                showTab('compiled');
+                const endTime = performance.now();
+
+                if (steps >= maxSteps) {
+                    outputEl.className = 'output-panel error';
+                    outputEl.textContent = `Execution limit reached (${maxSteps/1000000}M steps)\n\nPartial output:\n${output}`;
+                    document.getElementById('runStatus').textContent = 'Limit reached';
+                } else {
+                    outputEl.className = 'output-panel success';
+                    outputEl.textContent = output || '(no output)';
+                    document.getElementById('runStatus').textContent = shouldStop ? 'Stopped' : 'Completed';
+                }
+
+                document.getElementById('stepCount').textContent = steps.toLocaleString();
+                document.getElementById('execTime').textContent = `${(endTime - startTime).toFixed(2)}ms`;
+                document.getElementById('maxPtr').textContent = maxPointer;
+                updateMemoryView();
 
             } catch (e) {
-                document.getElementById('compiledOutput').textContent = `Error: ${e.message}`;
+                outputEl.className = 'output-panel error';
+                outputEl.textContent = `Error: ${e.message}\n\nPartial output:\n${output}`;
+                document.getElementById('runStatus').textContent = 'Error';
             }
 
             isRunning = false;

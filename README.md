@@ -1,54 +1,107 @@
 # Brainfuck Compiler in Brainfuck
 
-A self-hosting Brainfuck-to-C compiler written entirely in Brainfuck, along with a web-based UI for testing and running Brainfuck programs.
+A brainfuck self-interpreter written entirely in brainfuck, along with a web-based UI for testing and running brainfuck programs.
 
 ## Features
 
-- **bf2c.bf**: A Brainfuck compiler written in Brainfuck that compiles Brainfuck source code to C
-- **Web UI**: An interactive browser-based IDE for writing, running, and debugging Brainfuck programs
-- **JavaScript Interpreter**: A fast Brainfuck interpreter for instant execution
+- **bfinterp.bf**: A brainfuck interpreter written in brainfuck (self-interpreter)
+- **bf2c.bf**: A brainfuck-to-C compiler written in brainfuck
+- **Web UI**: An interactive browser-based IDE for writing, running, and debugging brainfuck programs
+- **JavaScript Interpreter**: A fast brainfuck interpreter for instant execution
 - **Memory Visualization**: Real-time view of the tape memory during execution
-- **Sample Programs**: Collection of example Brainfuck programs to get started
+- **Sample Programs**: Collection of example brainfuck programs to get started
 
 ## Quick Start
 
 1. Open `index.html` in your browser
-2. Write or paste Brainfuck code in the editor
-3. Click "Run" to execute, or "Compile to C" to generate C code
+2. Write or paste brainfuck code in the editor
+3. Click **"Run"** to execute directly with the JS interpreter
+4. Click **"Run via bfinterp.bf"** to run your code through the brainfuck self-interpreter
+
+## The bfinterp.bf Self-Interpreter
+
+The `bfinterp.bf` file is a brainfuck program that interprets other brainfuck programs. This is a classic example of a self-interpreter - a program that can run programs written in its own language.
+
+### How to Test the Self-Interpreter
+
+#### Method 1: Using the Web UI (Recommended)
+
+1. Open `index.html` in your browser
+2. Enter a simple brainfuck program, e.g.:
+   ```
+   ++++++++++++++++++++++++++++++++++++++++++++++++.
+   ```
+   (This prints "0")
+3. Click **"Run via bfinterp.bf"**
+4. The self-interpreter will execute your code and show the output
+
+#### Method 2: Command Line Testing
+
+If you have a brainfuck interpreter installed (e.g., `bf`, `beef`, or `bfi`):
+
+```bash
+# The self-interpreter expects input in format: CODE!INPUT
+# where ! separates the program from its input
+
+# Test with a simple program (print "0")
+echo '++++++++++++++++++++++++++++++++++++++++++++++++.!' | bf bfinterp.bf
+
+# Test cat program with input "Hi"
+echo ',.,.!Hi' | bf bfinterp.bf
+
+# Test Hello World (no input needed)
+echo '++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>.>---.+++++++..+++.!' | bf bfinterp.bf
+```
+
+#### Method 3: Verify Self-Interpretation
+
+To truly verify the self-interpreter works, run it on itself:
+
+```bash
+# This runs the self-interpreter interpreting a simple program
+# The outer interpreter runs bfinterp.bf
+# bfinterp.bf then interprets the inner program "++++++++++."
+cat bfinterp.bf | bf bfinterp.bf
+# Then type: ++++++++++.!
+# Press Ctrl+D to end input
+```
+
+### Input Format for Self-Interpreter
+
+The self-interpreter reads input in this format:
+```
+BRAINFUCK_CODE!PROGRAM_INPUT
+```
+
+- `BRAINFUCK_CODE`: The brainfuck program to interpret
+- `!`: Separator character
+- `PROGRAM_INPUT`: Input for the interpreted program (for `,` commands)
+
+### Example Test Cases
+
+| Test | Code | Input | Expected Output |
+|------|------|-------|-----------------|
+| Print 0 | `++++++++++++++++++++++++++++++++++++++++++++++++.` | (none) | `0` |
+| Cat (echo) | `,.` | `A` | `A` |
+| Add 2+3 | `,>,<[->+<]>.` | (chr 2)(chr 3) | (chr 5) |
+| Simple loop | `+++++[>++++++++++<-]>.` | (none) | `2` |
 
 ## The bf2c.bf Compiler
 
-The `bf2c.bf` file is a Brainfuck program that reads Brainfuck source code and outputs equivalent C code. This is a classic example of a self-hosting compiler.
+The `bf2c.bf` file compiles brainfuck source code to C.
 
-### How it works
+### Translation Table
 
-The compiler:
-1. Outputs the C header: `#include <stdio.h>` and `int main() { char m[30000]; char *p = m;`
-2. For each Brainfuck command, outputs the corresponding C code:
-   - `>` → `++p;`
-   - `<` → `--p;`
-   - `+` → `++*p;`
-   - `-` → `--*p;`
-   - `.` → `putchar(*p);`
-   - `,` → `*p=getchar();`
-   - `[` → `while(*p){`
-   - `]` → `}`
-3. Outputs the C footer: `return 0; }`
-
-### Usage
-
-You can run the compiler using any Brainfuck interpreter:
-
-```bash
-# Using a brainfuck interpreter
-bf bf2c.bf < program.bf > program.c
-
-# Then compile and run the C code
-gcc program.c -o program
-./program
-```
-
-Or use the web UI's "Run bf2c.bf" button to compile using the Brainfuck interpreter.
+| BF | C |
+|----|---|
+| `>` | `++p;` |
+| `<` | `--p;` |
+| `+` | `++*p;` |
+| `-` | `--*p;` |
+| `.` | `putchar(*p);` |
+| `,` | `*p=getchar();` |
+| `[` | `while(*p){` |
+| `]` | `}` |
 
 ## Brainfuck Language Reference
 
@@ -79,9 +132,9 @@ The `samples/` directory contains example programs:
 
 ## Web UI Features
 
-- **Run**: Execute Brainfuck code instantly
+- **Run**: Execute brainfuck code instantly with JavaScript interpreter
+- **Run via bfinterp.bf**: Execute code through the brainfuck self-interpreter
 - **Compile to C**: Generate equivalent C code
-- **Run bf2c.bf**: Use the Brainfuck compiler to compile your code
 - **Speed Control**: Slow down execution for debugging
 - **Memory View**: See the tape state in real-time
 - **Statistics**: Track execution steps and time
@@ -90,10 +143,11 @@ The `samples/` directory contains example programs:
 
 ```
 brainfuck-compiler-in-brainfuck/
-├── bf2c.bf          # The Brainfuck-to-C compiler in Brainfuck
+├── bfinterp.bf      # Brainfuck self-interpreter (interprets BF in BF)
+├── bf2c.bf          # Brainfuck-to-C compiler (in BF)
 ├── index.html       # Web UI with embedded interpreter
 ├── README.md        # This file
-└── samples/         # Example Brainfuck programs
+└── samples/         # Example brainfuck programs
     ├── hello.bf
     ├── cat.bf
     ├── fibonacci.bf
@@ -106,12 +160,12 @@ brainfuck-compiler-in-brainfuck/
 ### Memory Model
 - 30,000 cells of 8-bit memory (wrapping at 255)
 - Pointer wraps around at boundaries
-- Execution limit of 100 million steps (configurable)
+- Self-interpreter execution limit: 500 million steps
 
-### Interpreter Optimizations
-- Jump table pre-computed for `[` and `]` brackets
-- Batch execution for instant speed mode
-- Async execution with yield for responsive UI
+### Performance Notes
+- Direct JS interpreter: ~100M steps/second
+- Self-interpreter: Much slower (interpreting an interpreter)
+- Simple programs work well; complex programs may hit limits
 
 ## License
 
@@ -121,3 +175,4 @@ MIT License - Feel free to use, modify, and distribute.
 
 - [Brainfuck on Wikipedia](https://en.wikipedia.org/wiki/Brainfuck)
 - [Brainfuck on Esolang](https://esolangs.org/wiki/Brainfuck)
+- [Daniel Cristofani's dbfi](http://www.hevanet.com/cristofd/brainfuck/) - Classic BF self-interpreter
