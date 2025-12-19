@@ -143,9 +143,10 @@ The `samples/` directory contains example programs:
 
 ```
 brainfuck-compiler-in-brainfuck/
-├── bfinterp.bf      # Brainfuck self-interpreter (interprets BF in BF)
+├── bfinterp.bf      # Brainfuck self-interpreter (Daniel Cristofani's dbfi)
 ├── bf2c.bf          # Brainfuck-to-C compiler (in BF)
 ├── index.html       # Web UI with embedded interpreter
+├── test.js          # Automated test suite (Node.js)
 ├── README.md        # This file
 └── samples/         # Example brainfuck programs
     ├── hello.bf
@@ -154,6 +155,15 @@ brainfuck-compiler-in-brainfuck/
     ├── sierpinski.bf
     └── add.bf
 ```
+
+## Running Tests
+
+```bash
+# Run the automated test suite
+node test.js
+```
+
+The test suite verifies both the direct JavaScript interpreter and the brainfuck self-interpreter.
 
 ## Technical Details
 
@@ -173,6 +183,16 @@ MIT License - Feel free to use, modify, and distribute.
 
 ## References
 
-- [Brainfuck on Wikipedia](https://en.wikipedia.org/wiki/Brainfuck)
-- [Brainfuck on Esolang](https://esolangs.org/wiki/Brainfuck)
-- [Daniel Cristofani's dbfi](http://www.hevanet.com/cristofd/brainfuck/) - Classic BF self-interpreter
+### Brainfuck Language
+- [Brainfuck on Wikipedia](https://en.wikipedia.org/wiki/Brainfuck) - Language overview and history
+- [Brainfuck on Esolang](https://esolangs.org/wiki/Brainfuck) - Detailed specification and examples
+
+### Self-Interpreter (dbfi)
+- [dbfi on Esolang](https://esolangs.org/wiki/Dbfi) - Documentation for the self-interpreter
+- [brainfuck.org](https://brainfuck.org/) - Daniel Cristofani's original brainfuck resources
+- [maksimKorzh/dbfi on GitHub](https://github.com/maksimKorzh/dbfi) - Commented version of dbfi with paper
+- [A Very Short Self-Interpreter (arXiv)](https://arxiv.org/abs/cs/0311032) - Academic paper on dbfi
+
+### Additional Resources
+- [Brainfuck algorithms](https://esolangs.org/wiki/Brainfuck_algorithms) - Common patterns and techniques
+- [Brainfuck constants](https://esolangs.org/wiki/Brainfuck_constants) - Generating specific values efficiently
